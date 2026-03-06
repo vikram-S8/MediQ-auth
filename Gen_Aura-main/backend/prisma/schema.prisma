@@ -1,0 +1,343 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider        = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AccountStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+  REJECTED
+}
+
+model User {
+  id         String        @id @default(uuid())
+  email      String        @unique
+  password   String
+  roleId     String
+  role       Role          @relation(fields: [roleId], references: [id])
+  status     AccountStatus @default(PENDING)
+  approvedBy String? // ID of AdminUser
+  approvedAt DateTime?
+  emailVerified Boolean    @default(false)
+
+  // Relations
+  patientProfile       Patient?
+  doctorProfile        Doctor?
+  labTechnicianProfile LabTechnician?
+  activityLogs         UserActivityLog[]
+  auditLogs            AuditLog[]
+  refreshTokens        RefreshToken[]
+  doctorAssignments    DoctorPatientAssignment[] @relation("DoctorAssignment")
+  patientAssignments   DoctorPatientAssignment[] @relation("PatientAssignment")
+  prescriptionsWritten Prescription[]            @relation("DoctorPrescription")
+  prescriptions        Prescription[]            @relation("PatientPrescription")
+  labReports           LabReport[]
+  securityAlerts       SecurityAlert[]
+  verificationTokens   VerificationToken[]
+  triageResults        TriageResult[]
+  appointments         Appointment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AdminUser {
+  id       String @id @default(uuid())
+  email    String @unique
+  password String
+
+  // Relations
+  refreshTokens AdminRefreshToken[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Role {
+  id              String           @id @default(uuid())
+  name            String           @unique
+  description     String?
+  users           User[]
+  rolePermissions RolePermission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Permission {
+  id              String           @id @default(uuid())
+  name            String           @unique // e.g., 'view_patient', 'update_diagnosis'
+  description     String?
+  rolePermissions RolePermission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model Patient {
+  id           String   @id
+  user         User     @relation(fields: [id], references: [id], onDelete: Cascade)
+  firstName    String
+  lastName     String
+  dateOfBirth  DateTime
+  medicalNotes String? // Should be encrypted at app level
+
+  vitals       PatientVitals?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Doctor {
+  id             String @id
+  user           User   @relation(fields: [id], references: [id], onDelete: Cascade)
+  firstName      String
+  lastName       String
+  specialization String
+  licenseNumber  String @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LabTechnician {
+  id        String @id
+  user      User   @relation(fields: [id], references: [id], onDelete: Cascade)
+  firstName String
+  lastName  String
+  employeeId String @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PatientVitals {
+  id            String   @id @default(uuid())
+  patientId     String   @unique
+  heartRate     String
+  bloodPressure String
+  bloodGlucose  String
+  updatedAt     DateTime @updatedAt
+
+  patient       Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+}
+
+model DoctorPatientAssignment {
+  doctorId  String
+  patientId String
+
+  doctor  User @relation("DoctorAssignment", fields: [doctorId], references: [id], onDelete: Cascade)
+  patient User @relation("PatientAssignment", fields: [patientId], references: [id], onDelete: Cascade)
+
+  assignedAt DateTime @default(now())
+
+  @@id([doctorId, patientId])
+}
+
+model LabReport {
+  id         String  @id @default(uuid())
+  patientId  String
+  reportUrl  String
+  uploadedBy String?
+
+  patient User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Prescription {
+  id         String @id @default(uuid())
+  patientId  String
+  doctorId   String
+  medication String
+  dosage     String
+
+  patient User @relation("PatientPrescription", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  User @relation("DoctorPrescription", fields: [doctorId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String? // Can be null if action is from unauthenticated user / admin
+  action    String
+  resource  String
+  ip        String?
+  timestamp DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserActivityLog {
+  id        String   @id @default(uuid())
+  userId    String
+  action    String
+  resource  String
+  ip        String?
+  device    String?
+  timestamp DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SecurityAlert {
+  id        String  @id @default(uuid())
+  userId    String
+  type      String  // e.g., "BRUTE_FORCE", "SUSPICIOUS_LOGIN", etc.
+  description String
+  riskScore Int
+  resolved  Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model AdminRefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  adminId   String
+  expiresAt DateTime
+
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+}
+
+model AnomalyLog {
+  id          String   @id @default(uuid())
+  sensor      String
+  type        String
+  riskScore   Int
+  status      String
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model VerificationToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// --- Symptom Triage Models ---
+
+model Symptom {
+  id        String           @id @default(uuid())
+  name      String           @unique
+  questions TriageQuestion[]
+  results   TriageResult[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TriageQuestion {
+  id        String         @id @default(uuid())
+  symptomId String
+  text      String
+  symptom   Symptom        @relation(fields: [symptomId], references: [id], onDelete: Cascade)
+  answers   TriageAnswer[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TriageAnswer {
+  id         String         @id @default(uuid())
+  questionId String
+  text       String
+  score      Int            // Used for triage scoring
+  question   TriageQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TriageResult {
+  id                    String   @id @default(uuid())
+  patientId             String
+  symptomId             String
+  totalScore            Int
+  riskLevel             String   // e.g., 'Low', 'Moderate', 'High', 'Emergency'
+  recommendedSpecialist String   // e.g., 'General Physician', 'Cardiologist'
+  patient               User     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  symptom               Symptom  @relation(fields: [symptomId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+model SystemConfig {
+  id                String   @id @default("singleton")
+  mfaEnabled        Boolean  @default(true)
+  sessionTimeout    Int      @default(15)
+  jwtExpiry         String   @default("15m")
+  strictAudit       Boolean  @default(false)
+  logRetention      Int      @default(2190)
+  phiRedaction      String   @default("Full Redaction")
+  anomalyEngine     Boolean  @default(true)
+  lockoutThreshold  Int      @default(5)
+  updatedAt         DateTime @updatedAt
+}
+
+model Appointment {
+  id                 String   @id @default(uuid())
+  patientId          String
+  patient            User     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  
+  // Personal Details
+  fullName           String
+  age                String
+  gender             String
+  contactNumber      String
+  address            String
+
+  // Chief Complaint
+  chiefComplaint     String[] // Fever, Headache, Chest pain, Stomach pain, Others
+  complaintDetails   String?  // For "Others" or additional info
+
+  // Medical History
+  medicalHistory     String[] // Diabetes, Blood Pressure, Asthma, Heart disease, Previous surgeries, Others
+  historyDetails     String?  // For "Others" or additional info
+
+  // Current Medications
+  currentMedications String[] // BP tablets, Diabetes tablets, Pain killers, Others
+  medicationDetails  String?  // For "Others" or additional info
+
+  status             String   @default("PENDING") // PENDING, CONFIRMED, CANCELLED, COMPLETED
+  
+  appointmentDate    DateTime @default(now()) // Placeholder for actual scheduling if needed
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediQ Authentication Hub</title>
+    <link href="https://fonts.googleapis.com/css2?css2=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+    <div class="background-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <!-- NOTIFICATION TOAST -->
+    <div id="toast" class="toast hidden"></div>
+
+    <main class="container">
+        <!-- AUTHENTICATION PANELS -->
+        <div id="auth-section" class="panel auth-panel active">
+            <div class="auth-header">
+                <h2>Welcome to MediQ</h2>
+                <p>Secure Healthcare Access</p>
+                <div class="toggle-btns">
+                    <button class="toggle-btn active" onclick="toggleAuth('login')">Login</button>
+                    <button class="toggle-btn" onclick="toggleAuth('register')">Register</button>
+                </div>
+            </div>
+
+            <!-- LOGIN FORM -->
+            <form id="login-form" class="auth-form active">
+                <div class="input-group">
+                    <input type="email" id="login-email" required placeholder="Email Address">
+                </div>
+                <div class="input-group">
+                    <input type="password" id="login-password" required placeholder="Password">
+                </div>
+                <button type="submit" class="primary-btn">Sign In</button>
+            </form>
+
+            <!-- REGISTER FORM -->
+            <form id="register-form" class="auth-form">
+                <div class="input-group">
+                    <input type="text" id="reg-name" required placeholder="Full Name">
+                </div>
+                <div class="input-group">
+                    <input type="email" id="reg-email" required placeholder="Email Address">
+                </div>
+                <div class="input-group">
+                    <input type="password" id="reg-password" required placeholder="Password">
+                </div>
+                <div class="input-group">
+                    <select id="reg-role" required>
+                        <option value="" disabled selected>Select Your Role</option>
+                        <option value="patient">Patient</option>
+                        <option value="lab_person">Lab Personnel</option>
+                        <option value="admin">Administrator</option>
+                    </select>
+                </div>
+                <button type="submit" class="primary-btn">Create Account</button>
+            </form>
+        </div>
+
+        <!-- ADMIN DASHBOARD PANEL -->
+        <div id="admin-section" class="panel dashboard-panel">
+            <div class="dash-header">
+                <h2>Admin Dashboard</h2>
+                <div class="user-info">
+                    <span id="admin-user-name"></span>
+                    <button class="logout-btn" onclick="logout()">Logout</button>
+                </div>
+            </div>
+            <div class="dash-content">
+                <h3>Pending Activation Requests</h3>
+                <div class="table-container">
+                    <table id="pending-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pending-list">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- USER DASHBOARD PANEL (Applies to patient & lab_person) -->
+        <div id="user-section" class="panel dashboard-panel">
+            <div class="dash-header">
+                <h2>MediQ Portal</h2>
+                <div class="user-info">
+                    <span id="user-name-display"></span>
+                    <button class="logout-btn" onclick="logout()">Logout</button>
+                </div>
+            </div>
+            <div class="dash-content user-dash">
+                <h1 id="user-welcome"></h1>
+                <p>Your account is verified and approved. You now have full access to the MediQ system.</p>
+                
+                <div class="cards-grid">
+                    <div class="dash-card">
+                        <h3>Appointments</h3>
+                        <p>No upcoming appointments.</p>
+                    </div>
+                    <div class="dash-card">
+                        <h3>Medical Records</h3>
+                        <p>Access your securely stored files.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
